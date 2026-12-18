@@ -25,7 +25,7 @@ Content-Type: application/json
 - Conversation history is mapped to Gemini `user`, `model` and `function` contents.
 - Native tools are sent as `tools[].functionDeclarations[]`.
 - Model tool calls are read from `parts[].functionCall`.
-- Approved device action results are returned as `functionResponse` parts.
+- Approved device action results are returned together in one `user` content turn containing `functionResponse` parts, in the same order as the model's calls.
 - Opt-in screen context is sent as JPEG `inlineData` only with a user-submitted prompt.
 - HTTP redirects and automatic retries are disabled for API-key-bearing requests.
 

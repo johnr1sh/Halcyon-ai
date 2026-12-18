@@ -156,7 +156,7 @@ class GeminiApiClient(
 
         fun flushFunctionResponses() {
             if (pendingFunctionParts.length() == 0) return
-            output.put(JSONObject().put("role", "function").put("parts", pendingFunctionParts))
+            output.put(JSONObject().put("role", "user").put("parts", pendingFunctionParts))
             pendingFunctionParts = JSONArray()
         }
 
