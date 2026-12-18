@@ -13,13 +13,17 @@ import javax.crypto.spec.GCMParameterSpec
 private const val KEY_ALIAS = "halcyon.provider.api-key.v1"
 
 class ModelSettings(context: Context) {
+    companion object { const val DEFAULT_MODEL = "gemini-4-hydrogen" }
     private val prefs = context.getSharedPreferences("halcyon-model-settings", Context.MODE_PRIVATE)
 
-    fun baseUrl(): String = prefs.getString("base_url", "https://api.openai.com/v1") ?: "https://api.openai.com/v1"
-    fun model(): String = prefs.getString("model", "gpt-4.1-mini") ?: "gpt-4.1-mini"
-    fun save(baseUrl: String, model: String) {
-        prefs.edit().putString("base_url", baseUrl.trim().trimEnd('/'))
-            .putString("model", model.trim()).apply()
+    fun model(): String {
+        val saved = prefs.getString("model", DEFAULT_MODEL) ?: DEFAULT_MODEL
+        // Migrate the previous OpenAI default without overwriting user-selected Gemini models.
+        return if (saved.startsWith("gpt-", ignoreCase = true)) DEFAULT_MODEL else saved
+    }
+
+    fun save(model: String) {
+        prefs.edit().putString("model", model.trim()).apply()
     }
 
     fun saveApiKey(value: String) {

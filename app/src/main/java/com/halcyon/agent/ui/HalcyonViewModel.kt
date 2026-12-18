@@ -9,12 +9,12 @@ import com.halcyon.agent.agent.AndroidActionExecutor
 import com.halcyon.agent.agent.HalcyonActionParser
 import com.halcyon.agent.capture.ScreenContextStore
 import com.halcyon.agent.model.ModelSettings
-import com.halcyon.agent.model.OpenAiCompatibleClient
+import com.halcyon.agent.model.GeminiApiClient
 import com.halcyon.core.ActionApprovalAuthority
 import com.halcyon.core.AgentAction
 import com.halcyon.core.AgentLoop
 import com.halcyon.core.ModelMessage
-import com.halcyon.core.ProviderEndpointPolicy
+import com.halcyon.core.GeminiModelPolicy
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -24,7 +24,7 @@ import kotlinx.coroutines.Job
 import java.time.Instant
 
 
-data class ChatLine(val id: Long, val role: String, val text: String)
+data class ChatLine(val id: Long, val role: String, val text: String, val providerPartsJson: String? = null)
 data class ApprovalUi(val action: AgentAction, val explanation: String, val riskLabel: String, internal val answer: CompletableDeferred<Boolean>)
 data class HalcyonUiState(
     val lines: List<ChatLine> = listOf(ChatLine(1, "assistant", "I'm Halcyon. Tell me what you want to do, or share your screen so I can understand what you're looking at.")),
@@ -33,18 +33,16 @@ data class HalcyonUiState(
     val pendingApproval: ApprovalUi? = null,
     val screenSharing: Boolean = false,
     val screenFrameAvailable: Boolean = false,
-    val endpoint: String = "https://api.openai.com/v1",
-    val model: String = "gpt-4.1-mini",
+    val model: String = ModelSettings.DEFAULT_MODEL,
     val hasApiKey: Boolean = false,
     val activity: List<String> = emptyList(),
 )
 
 class HalcyonViewModel(application: Application) : AndroidViewModel(application), ActionApprovalAuthority {
     private val settings = ModelSettings(application)
-    private val modelClient = OpenAiCompatibleClient(settings)
+    private val modelClient = GeminiApiClient(settings)
     private val _state = MutableStateFlow(
         HalcyonUiState(
-            endpoint = settings.baseUrl(),
             model = settings.model(),
             hasApiKey = !settings.readApiKey().isNullOrBlank(),
         ),
@@ -78,7 +76,7 @@ class HalcyonViewModel(application: Application) : AndroidViewModel(application)
         _state.value = _state.value.copy(lines = lines, isThinking = true, notice = null)
         activeTurn = viewModelScope.launch {
             try {
-                val history = lines.takeLast(18).map { ModelMessage(it.role, it.text) }
+                val history = lines.takeLast(18).map { ModelMessage(it.role, it.text, providerPartsJson = it.providerPartsJson) }
                 val engine = AgentLoop(
                     model = modelClient,
                     parser = HalcyonActionParser(),
@@ -88,7 +86,7 @@ class HalcyonViewModel(application: Application) : AndroidViewModel(application)
                 )
                 val frame = ScreenContextStore.latestJpeg.value
                 val result = engine.runTurn(history, frame)
-                append("assistant", result.answer)
+                append("assistant", result.answer, result.providerPartsJson)
                 appendActivity(if (result.actionsExecuted > 0) "${result.actionsExecuted} approved action(s) completed" else "Conversation completed")
             } catch (cancelled: kotlinx.coroutines.CancellationException) {
                 throw cancelled
@@ -153,26 +151,24 @@ class HalcyonViewModel(application: Application) : AndroidViewModel(application)
 
     fun setNotice(value: String) { _state.value = _state.value.copy(notice = value) }
 
-    fun saveSettings(endpoint: String, model: String, apiKey: String) {
-        val cleanEndpoint = endpoint.trim().trimEnd('/')
+    fun saveSettings(model: String, apiKey: String) {
         val cleanModel = model.trim()
-        if (!ProviderEndpointPolicy.isValidBaseUrl(cleanEndpoint)) {
-            setNotice("Use a valid HTTPS provider base URL without credentials, query strings or fragments.")
+        if (!GeminiModelPolicy.isValidModelId(cleanModel)) {
+            setNotice("Enter a valid Gemini model ID, such as gemini-4-hydrogen.")
             return
         }
-        if (cleanModel.isBlank()) {
-            setNotice("Enter a model name.")
+        if (apiKey.isNotBlank() && apiKey.trim().length < 12) {
+            setNotice("That API key looks too short. Copy the full key from Google AI Studio.")
             return
         }
         if (_state.value.isThinking) stopCurrentTurn()
         runCatching {
-            settings.save(cleanEndpoint, cleanModel)
+            settings.save(cleanModel)
             if (apiKey.isNotBlank()) settings.saveApiKey(apiKey.trim())
             _state.value = _state.value.copy(
-                endpoint = cleanEndpoint,
                 model = cleanModel,
                 hasApiKey = !settings.readApiKey().isNullOrBlank(),
-                notice = "Settings saved on this device.",
+                notice = "Gemini connection settings saved on this device.",
             )
         }.onFailure { setNotice(it.message ?: "Could not save settings.") }
     }
@@ -191,8 +187,8 @@ class HalcyonViewModel(application: Application) : AndroidViewModel(application)
         )
     }
 
-    private fun append(role: String, text: String) {
-        _state.value = _state.value.copy(lines = (_state.value.lines + ChatLine(nextId++, role, text)).takeLast(80))
+    private fun append(role: String, text: String, providerPartsJson: String? = null) {
+        _state.value = _state.value.copy(lines = (_state.value.lines + ChatLine(nextId++, role, text, providerPartsJson)).takeLast(80))
     }
 
     private fun appendActivity(item: String) {

@@ -7,12 +7,15 @@ data class ModelMessage(
     val name: String? = null,
     val toolCallId: String? = null,
     val toolCalls: List<ModelToolCall> = emptyList(),
+    /** Exact provider-native model parts, retained for protocols such as Gemini thought signatures. */
+    val providerPartsJson: String? = null,
 )
 
 data class ModelToolCall(
-    val id: String,
+    val id: String?,
     val name: String,
     val arguments: String,
+    val thoughtSignature: String? = null,
 )
 
 data class ToolDefinition(
@@ -25,6 +28,8 @@ data class ToolDefinition(
 data class AgentModelReply(
     val content: String?,
     val toolCalls: List<ModelToolCall> = emptyList(),
+    /** Exact provider-native content parts from this response. */
+    val providerPartsJson: String? = null,
 )
 
 data class ToolExecutionResult(
@@ -36,6 +41,8 @@ data class AgentTurnResult(
     val answer: String,
     val actionsExecuted: Int,
     val wasStoppedByPolicy: Boolean = false,
+    /** Exact final model parts, retained with the visible assistant message. */
+    val providerPartsJson: String? = null,
 )
 
 interface AgentModel {

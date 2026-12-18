@@ -10,7 +10,7 @@ Halcyon is not a desktop remote-control port. It is a phone-first assistant buil
 
 - Native Kotlin + Jetpack Compose Android application.
 - Separate, JVM-testable `agent-core` module.
-- OpenAI-compatible Chat Completions provider adapter with multimodal screen-frame support.
+- Direct Google Gemini Developer API adapter with native function calling and multimodal screen-frame support.
 - Provider endpoint, model name and API key settings. The API key is encrypted with an AES-GCM key held by Android Keystore.
 - Voice input through Android's speech-recognition service, only after the user taps the microphone and grants `RECORD_AUDIO`.
 - A user-pinnable Quick Settings tile for one-tap access to Halcyon.
@@ -46,17 +46,20 @@ Open the project directory in Android Studio, allow Gradle sync, then run the `a
 
 ## First run
 
-1. Open Halcyon and go to **Settings**.
-2. Enter an HTTPS OpenAI-compatible API base URL, model identifier and API key.
-3. Save the connection. The API key is encrypted at rest with Android Keystore.
-4. Return to Halcyon and send a prompt or tap the microphone.
-5. To ask about an app or page, tap **Share screen** and accept Android's system consent dialog. Choose an app window where available.
-6. Halcyon includes a captured frame only when you submit a prompt while screen sharing is active.
-7. Review each proposed native action in the approval dialog. Declined actions are not retried by another tool path.
+1. Open [Google AI Studio API keys](https://aistudio.google.com/apikey) and create a Gemini API key.
+2. Open Halcyon and go to **Settings**.
+3. Paste your Google AI Studio API key and keep or change the Gemini model ID. The default is `gemini-4-hydrogen`.
+4. Save the connection. The API key is encrypted at rest with Android Keystore.
+5. Return to Halcyon and send a prompt or tap the microphone.
+6. To ask about an app or page, tap **Share screen** and accept Android's system consent dialog. Choose an app window where available.
+7. Halcyon sends the latest captured frame to Gemini only when you submit a prompt while screen sharing is active.
+8. Review each proposed native action in the approval dialog. Declined actions are not retried by another tool path.
 
-## Provider compatibility
+## Google Gemini API
 
-The included adapter targets the OpenAI Chat Completions request/response shape, including tool calls and image URLs. Other providers must expose a compatible endpoint or need a dedicated adapter. No API key is bundled in the repository.
+Halcyon calls the Gemini Developer API directly using `generateContent`, Gemini-native `functionDeclarations` / `functionCall` / `functionResponse`, and `inlineData` for an explicitly shared screen frame. Requests authenticate with the `x-goog-api-key` header. Gemini function-call thought signatures are retained and returned unchanged across tool rounds. No API key is bundled in the repository.
+
+The default model is `gemini-4-hydrogen`, selected for fast, cost-efficient agentic workflows. Change the model ID in Settings to another model available to your AI Studio project. Model access, quotas and pricing depend on Google's current account and project terms. See [docs/GEMINI_API.md](docs/GEMINI_API.md).
 
 ## Project map
 

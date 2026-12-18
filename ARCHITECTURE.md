@@ -8,12 +8,12 @@
                          │
 ┌────────────────────────▼─────────────────────────┐
 │ Agent coordinator / bounded loop                  │
-│ Context assembly · provider adapter · tool calls  │
+│ Context assembly · Gemini API adapter · tool calls  │
 └──────────────┬───────────────────────┬────────────┘
                │                       │
 ┌──────────────▼─────────────┐  ┌──────▼────────────────┐
-│ Model provider             │  │ Device safety gate    │
-│ HTTPS · tool schemas       │  │ Validation · approval │
+│ Gemini API adapter         │  │ Device safety gate    │
+│ generateContent · function calling       │  │ Validation · approval │
 └────────────────────────────┘  └──────────┬────────────┘
                                            │ approved action only
                                 ┌──────────▼────────────┐

@@ -11,8 +11,8 @@
 ## Current controls
 
 - API key encrypted with AES/GCM; encryption key material is stored in Android Keystore.
-- HTTPS-only provider base URL validation; embedded credentials, query strings and fragments are rejected, and HTTP redirects are disabled for credentialed API requests.
-- No key in source code, BuildConfig, logs or repository.
+- Gemini requests use the fixed HTTPS origin `generativelanguage.googleapis.com`; the app sends the API key only in the `x-goog-api-key` header, disables HTTP redirects and never puts the key in the URL.
+- No key in source code, BuildConfig, logs or repository. Users supply their own Google AI Studio key, encrypted at rest with Android Keystore.
 - Screen capture requires Android's MediaProjection consent and a foreground service notification.
 - Screen frames remain in memory, are rate-limited, downscaled and cleared at capture stop.
 - Chat history is in-memory for the current process session only.

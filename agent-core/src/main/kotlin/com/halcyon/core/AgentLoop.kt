@@ -40,6 +40,7 @@ class AgentLoop(
                     answer = reply.content?.takeIf { it.isNotBlank() } ?: "I couldn't produce a response. Please try again.",
                     actionsExecuted = actionsExecuted,
                     wasStoppedByPolicy = policyStopped,
+                    providerPartsJson = reply.providerPartsJson,
                 )
             }
 
@@ -47,6 +48,7 @@ class AgentLoop(
                 role = "assistant",
                 content = reply.content.orEmpty(),
                 toolCalls = reply.toolCalls,
+                providerPartsJson = reply.providerPartsJson,
             )
 
             for ((callIndex, call) in reply.toolCalls.withIndex()) {

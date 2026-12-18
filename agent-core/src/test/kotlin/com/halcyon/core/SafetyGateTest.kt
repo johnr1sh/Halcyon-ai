@@ -7,13 +7,13 @@ import java.time.Instant
 class SafetyGateTest {
     private val gate = SafetyGate()
 
-    @Test fun providerEndpointMustBeSecureAndUnambiguous() {
-        assertTrue(ProviderEndpointPolicy.isValidBaseUrl("https://api.openai.com/v1"))
-        assertFalse(ProviderEndpointPolicy.isValidBaseUrl("http://api.openai.com/v1"))
-        assertFalse(ProviderEndpointPolicy.isValidBaseUrl("https://user:secret@example.com/v1"))
-        assertFalse(ProviderEndpointPolicy.isValidBaseUrl("https://example.com/v1?token=abc"))
-        assertFalse(ProviderEndpointPolicy.isValidBaseUrl("https://example.com/v1#fragment"))
-        assertFalse(ProviderEndpointPolicy.isValidBaseUrl("not a URL"))
+    @Test fun acceptsPathSafeGeminiModelIds() {
+        assertTrue(GeminiModelPolicy.isValidModelId("gemini-4-hydrogen"))
+        assertTrue(GeminiModelPolicy.isValidModelId("gemini-3.5-flash-lite"))
+        assertFalse(GeminiModelPolicy.isValidModelId(""))
+        assertFalse(GeminiModelPolicy.isValidModelId("../other-model"))
+        assertFalse(GeminiModelPolicy.isValidModelId("gemini:model"))
+        assertFalse(GeminiModelPolicy.isValidModelId("https://example.com"))
     }
 
     @Test fun allowsHttpsButRequiresApproval() {

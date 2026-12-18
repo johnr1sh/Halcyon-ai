@@ -368,33 +368,45 @@ private fun ActivityScreen(activity: List<String>) {
 
 @Composable
 private fun SettingsScreen(state: HalcyonUiState, viewModel: HalcyonViewModel) {
-    var endpoint by remember(state.endpoint) { mutableStateOf(state.endpoint) }
+    val context = LocalContext.current
     var model by remember(state.model) { mutableStateOf(state.model) }
     var apiKey by remember { mutableStateOf("") }
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(20.dp), verticalArrangement = Arrangement.spacedBy(13.dp)) {
-        Text("Model connection", color = Color.White, fontSize = 24.sp, fontWeight = FontWeight.SemiBold)
-        Text("Bring your own OpenAI-compatible provider. The key is encrypted with Android Keystore on this phone.", color = Muted, fontSize = 12.sp, lineHeight = 18.sp)
-        SettingsField("Provider base URL", endpoint, { endpoint = it }, "https://api.openai.com/v1")
-        SettingsField("Model", model, { model = it }, "Your model identifier")
+        Text("Google AI Studio", color = Color.White, fontSize = 24.sp, fontWeight = FontWeight.SemiBold)
+        Text("Connect Halcyon directly to Google's Gemini Developer API. Your API key is encrypted with Android Keystore on this phone.", color = Muted, fontSize = 12.sp, lineHeight = 18.sp)
+        SettingsField("Gemini model ID", model, { model = it }, "gemini-4-hydrogen")
         OutlinedTextField(
             value = apiKey,
             onValueChange = { apiKey = it },
             modifier = Modifier.fillMaxWidth(),
-            label = { Text(if (state.hasApiKey) "Replace API key (optional)" else "API key") },
-            placeholder = { Text("Paste provider key") },
+            label = { Text(if (state.hasApiKey) "Replace Google AI Studio API key (optional)" else "Google AI Studio API key") },
+            placeholder = { Text("Paste your Gemini API key") },
             singleLine = true,
             visualTransformation = androidx.compose.ui.text.input.PasswordVisualTransformation(),
             colors = settingsFieldColors(),
         )
-        Button(onClick = { viewModel.saveSettings(endpoint, model, apiKey); apiKey = "" }, modifier = Modifier.fillMaxWidth(), colors = ButtonDefaults.buttonColors(containerColor = Cyan, contentColor = Ink)) {
-            Text("Save connection", fontWeight = FontWeight.Bold)
+        TextButton(
+            onClick = {
+                runCatching {
+                    context.startActivity(Intent(Intent.ACTION_VIEW, android.net.Uri.parse("https://aistudio.google.com/apikey")))
+                }.onFailure { viewModel.setNotice("Could not open Google AI Studio in a browser.") }
+            },
+            modifier = Modifier.align(Alignment.Start),
+        ) {
+            Icon(Icons.Rounded.OpenInNew, null, modifier = Modifier.size(15.dp))
+            Spacer(Modifier.width(6.dp))
+            Text("Get an API key from Google AI Studio", color = Cyan, fontSize = 12.sp)
+        }
+        Button(onClick = { viewModel.saveSettings(model, apiKey); apiKey = "" }, modifier = Modifier.fillMaxWidth(), colors = ButtonDefaults.buttonColors(containerColor = Cyan, contentColor = Ink)) {
+            Text("Save Gemini connection", fontWeight = FontWeight.Bold)
         }
         if (state.hasApiKey) TextButton(onClick = { viewModel.clearApiKey() }) { Text("Remove saved API key", color = Color(0xFFFFA6A6)) }
         state.notice?.let { Text(it, color = Mint, fontSize = 11.sp) }
 
         Divider(color = Color(0xFF233247), modifier = Modifier.padding(vertical = 5.dp))
         Text("Privacy & permissions", color = Color.White, fontSize = 17.sp, fontWeight = FontWeight.SemiBold)
-        PrivacyRow("Screen", "Captured only after you start Android's screen-sharing consent flow. A frame is sent to your model only when you submit a prompt.")
+        PrivacyRow("Gemini API", "Your prompt and any attached screen frame are sent to Google Gemini using the API key you provide. Check Google's current data and billing terms for your account.")
+        PrivacyRow("Screen", "Captured only after you start Android's screen-sharing consent flow. A frame is sent to Gemini only when you submit a prompt.")
         PrivacyRow("Microphone", "Voice input uses Android speech recognition after you tap the mic and grant permission. Recognition may be handled by the device's speech service.")
         PrivacyRow("Actions", "No hidden taps or general AccessibilityService automation. Actions open native Android screens and always require your approval.")
         PrivacyRow("Conversation", "Chat history is kept in memory for this app session and is not written to a local database.")

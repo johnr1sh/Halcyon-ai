@@ -86,4 +86,44 @@ class AgentLoopTest {
             assertEquals(0, executions)
         }
     }
+    @Test fun providerNativePartsAndThoughtSignaturesSurviveToolRoundTrip() = runBlocking {
+        val originalToolParts = """[{"functionCall":{"name":"launch_app","args":{"app_name":"Maps"}},"thoughtSignature":"opaque-signature-123"}]"""
+        val finalTextParts = """[{"text":"Maps is open.","thoughtSignature":"final-signature-456"}]"""
+        var modelCalls = 0
+        var observedToolParts: String? = null
+        val model = object : AgentModel {
+            override suspend fun complete(messages: List<ModelMessage>, tools: List<ToolDefinition>, screenJpeg: ByteArray?): AgentModelReply {
+                modelCalls++
+                if (modelCalls == 1) {
+                    return AgentModelReply(
+                        content = null,
+                        toolCalls = listOf(ModelToolCall("call-1", "launch_app", """{"app_name":"Maps"}""")),
+                        providerPartsJson = originalToolParts,
+                    )
+                }
+                observedToolParts = messages.last { it.role == "assistant" }.providerPartsJson
+                return AgentModelReply(
+                    content = "Maps is open.",
+                    providerPartsJson = finalTextParts,
+                )
+            }
+        }
+        val parser = object : ActionParser {
+            override fun parse(call: ModelToolCall) = AgentAction.LaunchApp("Maps")
+        }
+        val approval = object : ActionApprovalAuthority {
+            override suspend fun requestApproval(action: AgentAction) = true
+        }
+        val executor = object : AgentToolExecutor {
+            override suspend fun execute(action: AgentAction) = ToolExecutionResult(true, "Opened Maps.")
+        }
+
+        val result = AgentLoop(model, parser, SafetyGate(), approval, executor)
+            .runTurn(listOf(ModelMessage("user", "Open Maps")))
+
+        assertEquals(2, modelCalls)
+        assertEquals(originalToolParts, observedToolParts)
+        assertEquals(finalTextParts, result.providerPartsJson)
+    }
+
 }
